@@ -36,20 +36,15 @@ function renderList(){
  if(!list.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='找不到符合條件的餐廳';cards.append(empty)}
 }
 function validMaps(raw){
-  try {
-    const u = new URL(raw);
-    return u.protocol === 'https:' && (
-      u.hostname === 'google.com' ||
-      u.hostname.endsWith('.google.com') ||
-      u.hostname === 'maps.app.goo.gl' ||
-      u.hostname === 'goo.gl' ||
-      u.hostname === 'share.google'
-    );
-  } catch (err) {
-    return false;
-  }
+ try {
+  const u=new URL(raw);
+  return u.protocol==='https:' && (
+   u.hostname==='google.com' || u.hostname.endsWith('.google.com') ||
+   u.hostname==='maps.app.goo.gl' || u.hostname==='goo.gl' || u.hostname==='share.google'
+  );
+ } catch {return false;}
 }
-  function makeMapLink(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='map-link';a.textContent='📍 Google Maps';a.setAttribute('aria-label','在 Google Maps 開啟餐廳位置');return a}
+function makeMapLink(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='map-link';a.textContent='📍 Google Maps';a.setAttribute('aria-label','在 Google Maps 開啟餐廳位置');return a}
 function openShop(s){selected=s;date=s.dates[0];index=0;expanded=false;$('list').classList.add('hidden');$('detail').classList.remove('hidden');$('area').textContent='📍 '+s.area;$('shop').textContent=s.name;$('meta').textContent=`${s.dates.length} 個歷史日期 · ${[...s.versions.values()].reduce((n,a)=>n+a.length,0)} 張菜單`;const extras=$('shopExtras');extras.replaceChildren();if(validMaps(s.maps))extras.append(makeMapLink(s.maps));if(s.note){const note=document.createElement('p');note.className='note';note.textContent='備註：'+s.note;extras.append(note)}$('all').classList.add('hidden');$('expand').textContent='📖 展開全部歷史菜單';renderDetail();window.scrollTo(0,0)}
 function addImage(f,container){const img=document.createElement('img');img.alt=f.name;img.loading='lazy';img.src='https://drive.google.com/thumbnail?id='+encodeURIComponent(f.id)+'&sz=w1600';const warning=document.createElement('p');warning.className='muted hidden';warning.textContent='圖片無法預覽，請開啟原始菜單。';img.onerror=()=>{img.classList.add('hidden');warning.classList.remove('hidden')};const a=document.createElement('a');a.className='btn primary';a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='↗ 開啟原始菜單';container.append(img,warning,a)}
 function renderDetail(){$('versions').replaceChildren();for(const d of selected.dates){const b=document.createElement('button');b.type='button';b.className='ver'+(date===d?' active':'');b.textContent=`${fmt(d)}（${selected.versions.get(d).length} 頁）`;b.addEventListener('click',()=>{date=d;index=0;renderDetail()});$('versions').append(b)}const a=selected.versions.get(date);index=Math.max(0,Math.min(index,a.length-1));$('viewer').replaceChildren();const h=document.createElement('strong');h.textContent=`${fmt(date)} · 第 ${index+1} 頁`;$('viewer').append(h);addImage(a[index],$('viewer'));$('position').textContent=`${index+1} / ${a.length}`;$('prev').disabled=index===0;$('next').disabled=index===a.length-1;if(expanded)renderAll()}
