@@ -15,15 +15,26 @@ function renderList(){
  const areaMode=!q && activeArea===null;
  $('breadcrumbs').classList.toggle('hidden',areaMode);
  if(areaMode){
-  const grouped=new Map();for(const s of shops)grouped.set(s.area,(grouped.get(s.area)||0)+1);
-  const areas=[...grouped].sort((a,b)=>a[0].localeCompare(b[0],'zh-Hant'));
+  const grouped=new Map();
+  for(const shop of shops){
+   if(!grouped.has(shop.area))grouped.set(shop.area,{area:shop.area,count:0,newest:shop.dates[0],oldest:shop.dates.at(-1)});
+   const g=grouped.get(shop.area);g.count++;
+   if(shop.dates[0]>g.newest)g.newest=shop.dates[0];
+   if(shop.dates.at(-1)<g.oldest)g.oldest=shop.dates.at(-1);
+  }
+  const areas=[...grouped.values()];
+  areas.sort((a,b)=>sort==='new'?b.newest.localeCompare(a.newest)||a.area.localeCompare(b.area,'zh-Hant'):sort==='old'?a.oldest.localeCompare(b.oldest)||a.area.localeCompare(b.area,'zh-Hant'):a.area.localeCompare(b.area,'zh-Hant'));
   $('status').textContent=`${areas.length} 個地區 · ${shops.length} 間餐廳`;
-  for(const [area,count] of areas){const button=document.createElement('button');button.type='button';button.className='card area-card';const name=document.createElement('strong');name.textContent='📍 '+area;const meta=document.createElement('span');meta.className='muted';meta.textContent=count+' 間餐廳 →';button.append(name,meta);button.addEventListener('click',()=>{activeArea=area;renderList();window.scrollTo(0,0)});cards.append(button)}
+  const all=document.createElement('button');all.type='button';all.className='card area-card';
+  const allTitle=document.createElement('strong');allTitle.textContent='📋 全部顯示';
+  const allMeta=document.createElement('span');allMeta.className='muted';allMeta.textContent=shops.length+' 間餐廳 →';
+  all.append(allTitle,allMeta);all.addEventListener('click',()=>{activeArea='__ALL__';renderList();window.scrollTo(0,0)});cards.append(all);
+  for(const g of areas){const button=document.createElement('button');button.type='button';button.className='card area-card';const name=document.createElement('strong');name.textContent='📍 '+g.area;const meta=document.createElement('span');meta.className='muted';meta.textContent=g.count+' 間餐廳 →';button.append(name,meta);button.addEventListener('click',()=>{activeArea=g.area;renderList();window.scrollTo(0,0)});cards.append(button)}
   return;
  }
- const list=matching.filter(s=>q || s.area===activeArea);
+ const list=matching.filter(s=>q || activeArea==='__ALL__' || s.area===activeArea);
  list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'zh-Hant'):sort==='old'?a.dates.at(-1).localeCompare(b.dates.at(-1)):b.dates[0].localeCompare(a.dates[0]));
- $('areaHeading').textContent=q?'搜尋結果':activeArea+' · 餐廳清單';
+ $('areaHeading').textContent=q?'搜尋結果':activeArea==='__ALL__'?'全部餐廳':activeArea+' · 餐廳清單';
  $('status').textContent=`${list.length} 間餐廳`;
  for(const s of list){
   const button=document.createElement('div');button.setAttribute('role','button');button.tabIndex=0;button.className='card';button.addEventListener('keydown',ev=>{if(ev.target===button&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openShop(s)}});
